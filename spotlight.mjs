@@ -3,13 +3,13 @@ function spotlight(canvas) {
         console.log('Canvas parameter missing, checking HTML file for an existing <canvas> tag...');
         canvas = document.querySelector('canvas');
     }
-        if (canvas == null) {
-            console.log('No canvas element found in HTML file, creating one and appending to body');
-            canvas = document.createElement('canvas');
-            canvas.width = 800;
-            canvas.height = 600;
-            document.body.appendChild(canvas);
-        }
+    if (canvas == null) {
+        console.log('No canvas element found in HTML file, creating one and appending to body');
+        canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 600;
+        document.body.appendChild(canvas);
+    }
     const gl = canvas.getContext('webgl2');
     if (!gl) {
         console.error('WebGL 2 not supported');
@@ -145,12 +145,42 @@ function spotlight(canvas) {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
+    // 3. New Function to create a WebGL texture from a local path string
+    function loadTexture(filePath) {
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+
+        // Put a temporary 1x1 transparent pixel in place so drawing doesn't break instantly
+        const tempPixel = new Uint8Array([0, 0, 0, 0]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, tempPixel);
+
+        // Load the actual image path via the DOM
+        const image = new Image();
+        image.src = filePath;
+        image.onload = () => {
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            
+            // Upload the loaded pixel data into the texture unit memory allocation
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+            
+            // Setup sizing wrapping constraints properties
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        };
+
+        return texture;
+    }
+
     return {
         resize,
         clear,
         drawTexture,
-        drawCube
+        drawCube,
+        loadTexture
     };
 }
 export default spotlight;
-//you must store the root function in a variable somthing like const renderer = spotlight() and then call the functions like renderer.clear() or renderer.drawCube()
+
